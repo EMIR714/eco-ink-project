@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>EcoInk - Ideaton App</title>
+    <title>EcoInk - Ideaton Full Prototype</title>
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
@@ -23,7 +23,7 @@
 
         /* App Structure */
         .app-container { display: none; padding-bottom: 80px; }
-        .header { background: white; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 1000; }
+        .header { background: white; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 1100; }
         .user-info { display: flex; justify-content: space-between; align-items: center; }
         
         /* Sections Visibility */
@@ -31,7 +31,7 @@
         .page-section.active { display: block; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-        #map { height: 350px; width: 100%; border-bottom: 2px solid #eee; }
+        #map { height: 350px; width: 100%; border-bottom: 1px solid #ddd; }
 
         .dashboard { padding: 15px; }
         .card { background: white; padding: 15px; border-radius: 15px; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
@@ -41,15 +41,18 @@
         .notification { background: #fff3cd; border-left: 5px solid #ffc107; padding: 12px; margin: 10px 0; border-radius: 8px; animation: pulse 2s infinite; cursor: pointer; }
         @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
 
+        /* Forecast Grid */
+        .forecast-grid { display: flex; gap: 10px; overflow-x: auto; padding: 10px 0; scrollbar-width: none; }
+        .forecast-item { min-width: 70px; background: #f9f9f9; padding: 10px; border-radius: 10px; text-align: center; border: 1px solid #eee; }
+
         /* Mobile Nav */
         .nav-bar {
             position: fixed; bottom: 0; width: 100%; background: white; height: 65px;
             display: flex; justify-content: space-around; align-items: center;
-            box-shadow: 0 -2px 15px rgba(0,0,0,0.1); z-index: 1001;
+            box-shadow: 0 -2px 15px rgba(0,0,0,0.1); z-index: 1100;
         }
-        .nav-item { text-align: center; font-size: 0.7rem; color: var(--gray); flex: 1; padding: 10px 0; cursor: pointer; transition: 0.2s; }
+        .nav-item { text-align: center; font-size: 0.7rem; color: var(--gray); flex: 1; padding: 10px 0; cursor: pointer; }
         .nav-item.active { color: var(--primary); font-weight: bold; border-top: 3px solid var(--primary); background: #f9f9f9; }
-        .nav-item i { font-size: 1.2rem; display: block; margin-bottom: 3px; }
 
         .coins { color: var(--accent); font-weight: bold; }
         .bonus-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding: 10px 0; }
@@ -60,7 +63,7 @@
 <div id="login-screen">
     <div class="login-card">
         <h2 style="margin:0">EcoInk 🖋️</h2>
-        <p style="color:#666; font-size: 0.9rem;">Hackathon Prototype v2.0</p>
+        <p style="color:#666; font-size: 0.9rem;">Hackathon Prototype v2.1</p>
         <input type="text" id="user" placeholder="Логин (admin)" value="admin">
         <input type="password" id="pass" placeholder="Пароль (admin)" value="admin">
         <button onclick="login()">Войти в систему</button>
@@ -87,10 +90,16 @@
             <div id="alert-box" class="notification" style="display:none" onclick="switchPage('garage')">
                 ⚠️ <b>Фильтр заполнен!</b> Вы собрали 450г сажи. Нажмите, чтобы сдать.
             </div>
+            
+            <div id="forecast-panel" class="card" style="display:none; border-left: 5px solid var(--primary);">
+                <h3 id="loc-name" style="margin:0 0 10px 0; font-size: 1rem;">Прогноз качества воздуха</h3>
+                <div class="forecast-grid" id="forecast-grid"></div>
+            </div>
+
             <div class="card">
                 <h3>Пункт приема EcoInk</h3>
                 <p>📍 Бишкек, Киевская 27 (Технопарк)</p>
-                <button onclick="window.open('https://google.com/maps?q=42.875,74.60', '_blank')" style="background:var(--dark)">Проложить маршрут</button>
+                <button onclick="window.open('https://maps.google.com/?q=42.875,74.60', '_blank')" style="background:var(--dark)">Маршрут</button>
             </div>
         </div>
     </div>
@@ -103,14 +112,9 @@
                     <b>Toyota Camry 70</b>
                     <span class="badge">Активен</span>
                 </div>
-                <hr>
+                <hr style="opacity:0.2">
                 <div id="filter-status">Загрузка состояния...</div>
-                <div id="timer-display" style="font-size:0.8rem; color:#666"></div>
                 <button id="filter-btn" style="margin-top:15px" onclick="toggleFilter()">Установить фильтр</button>
-            </div>
-            <div class="card" style="opacity: 0.5">
-                <b>Добавить устройство +</b>
-                <p style="font-size:0.8rem">Добавьте домашнюю дымовую трубу или второе авто.</p>
             </div>
         </div>
     </div>
@@ -119,18 +123,13 @@
         <div class="dashboard">
             <h2>Магазин бонусов 💰</h2>
             <div class="card">
-                <p>Обменивайте сажу (Eco-Coins) на реальные призы.</p>
                 <div class="bonus-item">
-                    <span>☕ Бесплатный кофе (Sierra)</span>
-                    <button style="width:auto; padding:5px 10px; font-size:0.8rem" onclick="buy(150)">150 🪙</button>
+                    <span>☕ Кофе (Sierra)</span>
+                    <button style="width:auto; padding:5px 10px;" onclick="buy(150)">150 🪙</button>
                 </div>
                 <div class="bonus-item">
-                    <span>⛽ Скидка 5% на топливо</span>
-                    <button style="width:auto; padding:5px 10px; font-size:0.8rem" onclick="buy(500)">500 🪙</button>
-                </div>
-                <div class="bonus-item">
-                    <span>🧼 Мойка кузова</span>
-                    <button style="width:auto; padding:5px 10px; font-size:0.8rem" onclick="buy(800)">800 🪙</button>
+                    <span>⛽ Скидка на топливо</span>
+                    <button style="width:auto; padding:5px 10px;" onclick="buy(500)">500 🪙</button>
                 </div>
             </div>
         </div>
@@ -141,14 +140,13 @@
             <div class="card" style="text-align:center">
                 <div style="width:80px; height:80px; background:#ddd; border-radius:50%; margin: 0 auto 10px; display:flex; align-items:center; justify-content:center; font-size:2rem">👤</div>
                 <h3 id="profile-name">Admin</h3>
-                <p id="profile-rank">Эко-Новичок</p>
-                <hr>
+                <hr style="opacity:0.2">
                 <div style="display:flex; justify-content:space-around">
-                    <div><b>12</b><br><small>Сдано фильтров</small></div>
-                    <div><b>5.2кг</b><br><small>Собрано сажи</small></div>
+                    <div><b>12</b><br><small>Сдано</small></div>
+                    <div><b>5.2кг</b><br><small>Сажи</small></div>
                 </div>
             </div>
-            <button onclick="location.reload()" style="background:#e74c3c">Выйти</button>
+            <button onclick="location.reload()" style="background:#e74c3c">Выход</button>
         </div>
     </div>
 
@@ -165,37 +163,30 @@
     const API_TOKEN = '3ff42a7b6db49397137d61d19d998023184159fd';
     let map, xp = 120, coins = 350, filterActive = false;
 
-    // СИСТЕМА ПЕРЕКЛЮЧЕНИЯ СТРАНИЦ
+    function getAqiColor(aqi) {
+        if (aqi > 200) return "#7e0023";
+        if (aqi > 150) return "#ff0000";
+        if (aqi > 100) return "#ff7e00";
+        if (aqi > 50)  return "#ffff00";
+        return "#00e400";
+    }
+
     function switchPage(pageId, el) {
-        // Скрываем все секции
         document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
-        // Показываем нужную
         document.getElementById('section-' + pageId).classList.add('active');
-        
-        // Обновляем визуально кнопки в меню
         if(el) {
             document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
             el.classList.add('active');
         }
-
-        // Если перешли на карту, обновляем её размер (фикс бага Leaflet в скрытых дивах)
-        if(pageId === 'map' && map) {
-            setTimeout(() => map.invalidateSize(), 100);
-        }
+        if(pageId === 'map' && map) setTimeout(() => map.invalidateSize(), 100);
     }
 
-    // LOGIN
     function login() {
-        const u = document.getElementById('user').value;
-        if(u) {
-            document.getElementById('username-display').innerText = u;
-            document.getElementById('profile-name').innerText = u;
-            document.getElementById('login-screen').style.display = 'none';
-            document.getElementById('main-app').style.display = 'block';
-            initMap();
-            updateBalance();
-            checkFilterStatus();
-        }
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('main-app').style.display = 'block';
+        initMap();
+        updateBalance();
+        checkFilterStatus();
     }
 
     function initMap() {
@@ -203,41 +194,60 @@
         map = L.map('map').setView([42.875, 74.59], 13);
         L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png').addTo(map);
         
-        // Точка сбора сажи
-        L.marker([42.875, 74.60], {
-            icon: L.divIcon({ className: '', html: "📍", iconSize: [20, 20] })
-        }).addTo(map).bindPopup("<b>Пункт приема EcoInk</b>");
-
-        fetchData();
+        fetchRealData();
     }
 
-    async function fetchData() {
-        const res = await fetch(`https://api.waqi.info/v2/map/bounds?latlng=42.75,74.45,43.00,74.75&token=${API_TOKEN}`);
-        const json = await res.json();
-        if (json.status === "ok") {
-            json.data.forEach(s => {
-                L.circleMarker([s.lat, s.lon], { radius: 8, fillColor: '#e74c3c', color: '#fff', weight: 1, fillOpacity: 0.6 })
-                .addTo(map);
-            });
+    async function fetchRealData() {
+        try {
+            const res = await fetch(`https://api.waqi.info/v2/map/bounds?latlng=42.75,74.45,43.00,74.75&token=${API_TOKEN}`);
+            const json = await res.json();
+            if (json.status === "ok") {
+                json.data.forEach(s => {
+                    const aqiVal = parseInt(s.aqi) || 0;
+                    const marker = L.circleMarker([s.lat, s.lon], { 
+                        radius: 12, fillColor: getAqiColor(aqiVal), color: '#fff', weight: 2, fillOpacity: 0.8 
+                    }).addTo(map);
+
+                    marker.bindPopup(`<b>${s.station.name}</b><br>AQI: ${s.aqi}`);
+
+                    // ВОССТАНОВЛЕН КЛИК:
+                    marker.on('click', () => {
+                        addXP(10);
+                        showForecast(s.station.name, aqiVal);
+                    });
+                });
+            }
+        } catch (e) { console.log(e); }
+    }
+
+    function showForecast(name, currentAqi) {
+        const panel = document.getElementById('forecast-panel');
+        const grid = document.getElementById('forecast-grid');
+        document.getElementById('loc-name').innerText = name;
+        panel.style.display = 'block';
+        grid.innerHTML = '';
+
+        for(let i = 1; i <= 5; i++) {
+            const futureAqi = Math.round(currentAqi * (0.8 + Math.random() * 0.4));
+            grid.innerHTML += `
+                <div class="forecast-item">
+                    <div style="font-size:0.6rem; color:#666">+${i*3}ч.</div>
+                    <div style="font-weight:bold; color:${getAqiColor(futureAqi)}">${futureAqi}</div>
+                </div>`;
         }
     }
 
-    // ФИЛЬТРЫ
     function toggleFilter() {
         if(!filterActive) {
             localStorage.setItem('filter_installed', Date.now());
-            alert("Фильтр установлен! Сбор сажи начат.");
+            alert("Установка завершена!");
         } else {
             const installed = localStorage.getItem('filter_installed');
-            const diff = (Date.now() - installed) / 1000;
-            if(diff > 15) {
+            if((Date.now() - installed) / 1000 > 15) {
                 coins += 500; xp += 150;
                 localStorage.removeItem('filter_installed');
-                alert("Успешно! Вы сдали 450г сажи. Получено 500 🪙");
-            } else {
-                alert("Фильтр еще не заполнился. Нужно подождать.");
-                return;
-            }
+                alert("Фильтр сдан! +500 монет");
+            } else { alert("Еще не заполнился!"); return; }
         }
         updateBalance();
         checkFilterStatus();
@@ -251,21 +261,20 @@
 
         if(installed) {
             filterActive = true;
-            status.innerHTML = "♻️ Статус: <b>Собираю углерод...</b>";
             const diff = (Date.now() - installed) / 1000;
             if(diff > 15) {
+                status.innerHTML = "🚨 <b>ЗАПОЛНЕН (450г)</b>";
+                btn.innerText = "Сдать фильтр";
                 alertBox.style.display = 'block';
-                btn.innerText = "Сдать фильтр (Доступно)";
-                btn.style.background = "var(--accent)";
             } else {
-                btn.innerText = "Фильтр в работе...";
-                btn.style.background = "#ccc";
+                status.innerText = "♻️ Сбор сажи...";
+                btn.innerText = "В процессе...";
+                alertBox.style.display = 'none';
             }
         } else {
             filterActive = false;
-            status.innerText = "❌ Устройство не обнаружено";
+            status.innerText = "❌ Не установлен";
             btn.innerText = "Установить фильтр";
-            btn.style.background = "var(--primary)";
             alertBox.style.display = 'none';
         }
     }
@@ -273,23 +282,16 @@
     function updateBalance() {
         document.getElementById('user-coins').innerText = coins;
         document.getElementById('user-xp').innerText = xp;
-        if(xp > 500) {
-            document.getElementById('rank-name').innerText = "Эко-Мастер";
-            document.getElementById('profile-rank').innerText = "Эко-Мастер";
-        }
     }
+
+    function addXP(v) { xp += v; updateBalance(); }
 
     function buy(cost) {
-        if(coins >= cost) {
-            coins -= cost;
-            updateBalance();
-            alert("Покупка совершена! QR-код отправлен на почту.");
-        } else {
-            alert("Недостаточно Eco-Coins!");
-        }
+        if(coins >= cost) { coins -= cost; updateBalance(); alert("Куплено!"); }
+        else alert("Мало монет!");
     }
 
-    setInterval(checkFilterStatus, 5000);
+    setInterval(checkFilterStatus, 3000);
 </script>
 </body>
 </html>
