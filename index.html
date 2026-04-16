@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EcoInk - Ideaton App</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root { 
+            --primary: #2ecc71; --dark: #2c3e50; --bg: #f8f9fa; --accent: #e67e22; --gray: #95a5a6;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; overflow-x: hidden; }
+        
+        /* Login Screen */
+        #login-screen {
+            position: fixed; inset: 0; background: var(--dark); z-index: 9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; color: white;
+        }
+        .login-card { background: white; padding: 30px; border-radius: 20px; width: 80%; max-width: 300px; color: var(--dark); text-align: center; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        button { background: var(--primary); color: white; border: none; padding: 12px 20px; border-radius: 8px; width: 100%; font-weight: bold; cursor: pointer; }
+
+        /* App Structure */
+        .app-container { display: none; padding-bottom: 80px; }
+        .header { background: white; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 1000; }
+        .user-info { display: flex; justify-content: space-between; align-items: center; }
+        
+        /* Sections Visibility */
+        .page-section { display: none; animation: fadeIn 0.3s ease; }
+        .page-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        #map { height: 350px; width: 100%; border-bottom: 2px solid #eee; }
+
+        .dashboard { padding: 15px; }
+        .card { background: white; padding: 15px; border-radius: 15px; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .badge { background: #e8fcf0; color: var(--primary); padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
+
+        /* Notifications */
+        .notification { background: #fff3cd; border-left: 5px solid #ffc107; padding: 12px; margin: 10px 0; border-radius: 8px; animation: pulse 2s infinite; cursor: pointer; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
+
+        /* Mobile Nav */
+        .nav-bar {
+            position: fixed; bottom: 0; width: 100%; background: white; height: 65px;
+            display: flex; justify-content: space-around; align-items: center;
+            box-shadow: 0 -2px 15px rgba(0,0,0,0.1); z-index: 1001;
+        }
+        .nav-item { text-align: center; font-size: 0.7rem; color: var(--gray); flex: 1; padding: 10px 0; cursor: pointer; transition: 0.2s; }
+        .nav-item.active { color: var(--primary); font-weight: bold; border-top: 3px solid var(--primary); background: #f9f9f9; }
+        .nav-item i { font-size: 1.2rem; display: block; margin-bottom: 3px; }
+
+        .coins { color: var(--accent); font-weight: bold; }
+        .bonus-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding: 10px 0; }
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="login-card">
+        <h2 style="margin:0">EcoInk 🖋️</h2>
+        <p style="color:#666; font-size: 0.9rem;">Hackathon Prototype v2.0</p>
+        <input type="text" id="user" placeholder="Логин (admin)" value="admin">
+        <input type="password" id="pass" placeholder="Пароль (admin)" value="admin">
+        <button onclick="login()">Войти в систему</button>
+    </div>
+</div>
+
+<div class="app-container" id="main-app">
+    <div class="header">
+        <div class="user-info">
+            <div>
+                <div style="font-weight:bold" id="username-display">User</div>
+                <div class="badge" id="rank-name">Эко-Новичок</div>
+            </div>
+            <div style="text-align:right">
+                <div class="coins"><span id="user-coins">0</span> 🪙</div>
+                <div style="font-size:0.7rem"><span id="user-xp">0</span> XP</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="section-map" class="page-section active">
+        <div id="map"></div>
+        <div class="dashboard">
+            <div id="alert-box" class="notification" style="display:none" onclick="switchPage('garage')">
+                ⚠️ <b>Фильтр заполнен!</b> Вы собрали 450г сажи. Нажмите, чтобы сдать.
+            </div>
+            <div class="card">
+                <h3>Пункт приема EcoInk</h3>
+                <p>📍 Бишкек, Киевская 27 (Технопарк)</p>
+                <button onclick="window.open('https://google.com/maps?q=42.875,74.60', '_blank')" style="background:var(--dark)">Проложить маршрут</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="section-garage" class="page-section">
+        <div class="dashboard">
+            <h2>Мой Гараж 🚗</h2>
+            <div class="card">
+                <div style="display:flex; justify-content:space-between">
+                    <b>Toyota Camry 70</b>
+                    <span class="badge">Активен</span>
+                </div>
+                <hr>
+                <div id="filter-status">Загрузка состояния...</div>
+                <div id="timer-display" style="font-size:0.8rem; color:#666"></div>
+                <button id="filter-btn" style="margin-top:15px" onclick="toggleFilter()">Установить фильтр</button>
+            </div>
+            <div class="card" style="opacity: 0.5">
+                <b>Добавить устройство +</b>
+                <p style="font-size:0.8rem">Добавьте домашнюю дымовую трубу или второе авто.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="section-bonuses" class="page-section">
+        <div class="dashboard">
+            <h2>Магазин бонусов 💰</h2>
+            <div class="card">
+                <p>Обменивайте сажу (Eco-Coins) на реальные призы.</p>
+                <div class="bonus-item">
+                    <span>☕ Бесплатный кофе (Sierra)</span>
+                    <button style="width:auto; padding:5px 10px; font-size:0.8rem" onclick="buy(150)">150 🪙</button>
+                </div>
+                <div class="bonus-item">
+                    <span>⛽ Скидка 5% на топливо</span>
+                    <button style="width:auto; padding:5px 10px; font-size:0.8rem" onclick="buy(500)">500 🪙</button>
+                </div>
+                <div class="bonus-item">
+                    <span>🧼 Мойка кузова</span>
+                    <button style="width:auto; padding:5px 10px; font-size:0.8rem" onclick="buy(800)">800 🪙</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="section-profile" class="page-section">
+        <div class="dashboard">
+            <div class="card" style="text-align:center">
+                <div style="width:80px; height:80px; background:#ddd; border-radius:50%; margin: 0 auto 10px; display:flex; align-items:center; justify-content:center; font-size:2rem">👤</div>
+                <h3 id="profile-name">Admin</h3>
+                <p id="profile-rank">Эко-Новичок</p>
+                <hr>
+                <div style="display:flex; justify-content:space-around">
+                    <div><b>12</b><br><small>Сдано фильтров</small></div>
+                    <div><b>5.2кг</b><br><small>Собрано сажи</small></div>
+                </div>
+            </div>
+            <button onclick="location.reload()" style="background:#e74c3c">Выйти</button>
+        </div>
+    </div>
+
+    <div class="nav-bar">
+        <div class="nav-item active" onclick="switchPage('map', this)"><span>🗺️</span><br>Карта</div>
+        <div class="nav-item" onclick="switchPage('garage', this)"><span>🚗</span><br>Гараж</div>
+        <div class="nav-item" onclick="switchPage('bonuses', this)"><span>💰</span><br>Бонусы</div>
+        <div class="nav-item" onclick="switchPage('profile', this)"><span>👤</span><br>Профиль</div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    const API_TOKEN = '3ff42a7b6db49397137d61d19d998023184159fd';
+    let map, xp = 120, coins = 350, filterActive = false;
+
+    // СИСТЕМА ПЕРЕКЛЮЧЕНИЯ СТРАНИЦ
+    function switchPage(pageId, el) {
+        // Скрываем все секции
+        document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
+        // Показываем нужную
+        document.getElementById('section-' + pageId).classList.add('active');
+        
+        // Обновляем визуально кнопки в меню
+        if(el) {
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        // Если перешли на карту, обновляем её размер (фикс бага Leaflet в скрытых дивах)
+        if(pageId === 'map' && map) {
+            setTimeout(() => map.invalidateSize(), 100);
+        }
+    }
+
+    // LOGIN
+    function login() {
+        const u = document.getElementById('user').value;
+        if(u) {
+            document.getElementById('username-display').innerText = u;
+            document.getElementById('profile-name').innerText = u;
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('main-app').style.display = 'block';
+            initMap();
+            updateBalance();
+            checkFilterStatus();
+        }
+    }
+
+    function initMap() {
+        if(map) return;
+        map = L.map('map').setView([42.875, 74.59], 13);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png').addTo(map);
+        
+        // Точка сбора сажи
+        L.marker([42.875, 74.60], {
+            icon: L.divIcon({ className: '', html: "📍", iconSize: [20, 20] })
+        }).addTo(map).bindPopup("<b>Пункт приема EcoInk</b>");
+
+        fetchData();
+    }
+
+    async function fetchData() {
+        const res = await fetch(`https://api.waqi.info/v2/map/bounds?latlng=42.75,74.45,43.00,74.75&token=${API_TOKEN}`);
+        const json = await res.json();
+        if (json.status === "ok") {
+            json.data.forEach(s => {
+                L.circleMarker([s.lat, s.lon], { radius: 8, fillColor: '#e74c3c', color: '#fff', weight: 1, fillOpacity: 0.6 })
+                .addTo(map);
+            });
+        }
+    }
+
+    // ФИЛЬТРЫ
+    function toggleFilter() {
+        if(!filterActive) {
+            localStorage.setItem('filter_installed', Date.now());
+            alert("Фильтр установлен! Сбор сажи начат.");
+        } else {
+            const installed = localStorage.getItem('filter_installed');
+            const diff = (Date.now() - installed) / 1000;
+            if(diff > 15) {
+                coins += 500; xp += 150;
+                localStorage.removeItem('filter_installed');
+                alert("Успешно! Вы сдали 450г сажи. Получено 500 🪙");
+            } else {
+                alert("Фильтр еще не заполнился. Нужно подождать.");
+                return;
+            }
+        }
+        updateBalance();
+        checkFilterStatus();
+    }
+
+    function checkFilterStatus() {
+        const installed = localStorage.getItem('filter_installed');
+        const btn = document.getElementById('filter-btn');
+        const status = document.getElementById('filter-status');
+        const alertBox = document.getElementById('alert-box');
+
+        if(installed) {
+            filterActive = true;
+            status.innerHTML = "♻️ Статус: <b>Собираю углерод...</b>";
+            const diff = (Date.now() - installed) / 1000;
+            if(diff > 15) {
+                alertBox.style.display = 'block';
+                btn.innerText = "Сдать фильтр (Доступно)";
+                btn.style.background = "var(--accent)";
+            } else {
+                btn.innerText = "Фильтр в работе...";
+                btn.style.background = "#ccc";
+            }
+        } else {
+            filterActive = false;
+            status.innerText = "❌ Устройство не обнаружено";
+            btn.innerText = "Установить фильтр";
+            btn.style.background = "var(--primary)";
+            alertBox.style.display = 'none';
+        }
+    }
+
+    function updateBalance() {
+        document.getElementById('user-coins').innerText = coins;
+        document.getElementById('user-xp').innerText = xp;
+        if(xp > 500) {
+            document.getElementById('rank-name').innerText = "Эко-Мастер";
+            document.getElementById('profile-rank').innerText = "Эко-Мастер";
+        }
+    }
+
+    function buy(cost) {
+        if(coins >= cost) {
+            coins -= cost;
+            updateBalance();
+            alert("Покупка совершена! QR-код отправлен на почту.");
+        } else {
+            alert("Недостаточно Eco-Coins!");
+        }
+    }
+
+    setInterval(checkFilterStatus, 5000);
+</script>
+</body>
+</html>
