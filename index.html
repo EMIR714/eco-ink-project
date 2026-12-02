@@ -2,295 +2,234 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>E-Sıya - Ideaton Full Prototype</title>
-    
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <style>
-        :root { 
-            --primary: #2ecc71; --dark: #2c3e50; --bg: #f8f9fa; --accent: #e67e22; --gray: #95a5a6;
-        }
-        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; overflow-x: hidden; }
-        
-        /* Login Screen */
-        #login-screen {
-            position: fixed; inset: 0; background: var(--dark); z-index: 9999;
-            display: flex; flex-direction: column; align-items: center; justify-content: center; color: white;
-        }
-        .login-card { background: white; padding: 30px; border-radius: 20px; width: 80%; max-width: 300px; color: var(--dark); text-align: center; }
-        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
-        button { background: var(--primary); color: white; border: none; padding: 12px 20px; border-radius: 8px; width: 100%; font-weight: bold; cursor: pointer; }
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#15803d">
+    <meta name="description" content="E-Sıya: собирай сажу, следи за качеством воздуха Бишкека и получай бонусы.">
+    <title>E-Sıya</title>
 
-        /* App Structure */
-        .app-container { display: none; padding-bottom: 80px; }
-        .header { background: white; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 1100; }
-        .user-info { display: flex; justify-content: space-between; align-items: center; }
-        
-        /* Sections Visibility */
-        .page-section { display: none; animation: fadeIn 0.3s ease; }
-        .page-section.active { display: block; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="E-Sıya">
 
-        #map { height: 350px; width: 100%; border-bottom: 1px solid #ddd; }
-
-        .dashboard { padding: 15px; }
-        .card { background: white; padding: 15px; border-radius: 15px; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-        .badge { background: #e8fcf0; color: var(--primary); padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
-
-        /* Notifications */
-        .notification { background: #fff3cd; border-left: 5px solid #ffc107; padding: 12px; margin: 10px 0; border-radius: 8px; animation: pulse 2s infinite; cursor: pointer; }
-        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
-
-        /* Forecast Grid */
-        .forecast-grid { display: flex; gap: 10px; overflow-x: auto; padding: 10px 0; scrollbar-width: none; }
-        .forecast-item { min-width: 70px; background: #f9f9f9; padding: 10px; border-radius: 10px; text-align: center; border: 1px solid #eee; }
-
-        /* Mobile Nav */
-        .nav-bar {
-            position: fixed; bottom: 0; width: 100%; background: white; height: 65px;
-            display: flex; justify-content: space-around; align-items: center;
-            box-shadow: 0 -2px 15px rgba(0,0,0,0.1); z-index: 1100;
-        }
-        .nav-item { text-align: center; font-size: 0.7rem; color: var(--gray); flex: 1; padding: 10px 0; cursor: pointer; }
-        .nav-item.active { color: var(--primary); font-weight: bold; border-top: 3px solid var(--primary); background: #f9f9f9; }
-
-        .coins { color: var(--accent); font-weight: bold; }
-        .bonus-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding: 10px 0; }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<div id="login-screen">
-    <div class="login-card">
-        <h2 style="margin:0">E-Sıya 🖋️</h2>
-        <input type="text" id="user" placeholder="Логин (admin)" value="admin">
-        <input type="password" id="pass" placeholder="Пароль (admin)" value="admin">
-        <button onclick="login()">Войти в систему</button>
+<!-- Набор иконок: используются через <svg><use href="#i-..."/></svg> -->
+<svg xmlns="http://www.w3.org/2000/svg" hidden>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2.5c-3.5 4.6-6.5 8.2-6.5 11.7a6.5 6.5 0 0 0 13 0C18.5 10.7 15.5 7.1 12 2.5z"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17H3v-5l2.5-6h13L21 12v5h-2"/><path d="M3 12h18M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><path d="m3 11 18-8-8 18-2-8-8-2z"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21h.01M17 21h4M21 17v4"/></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8z"/><path d="M16 10h2a2 2 0 0 1 0 4h-2M8 2v3M12 2v3"/></symbol>
+    <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10"/><path d="M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7z"/><path d="M13 5v2M13 11v2M13 17v2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 4 13C4 7 9 4 20 4c0 11-3 16-9 16z"/><path d="M4 21c3-6 6-9 11-12"/></symbol>
+</svg>
+
+<!-- ===== Вход ===== -->
+<div id="login-screen" class="login-screen">
+    <form class="login-card" id="login-form" novalidate>
+        <div class="lang-switch" role="group" aria-label="Language"></div>
+        <div class="logo logo-lg"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg></div>
+        <h1 class="login-title">E-Sıya</h1>
+        <p class="login-tagline" data-i18n="tagline"></p>
+        <label class="field-label" for="login-name" data-i18n="login_name"></label>
+        <input id="login-name" type="text" autocomplete="given-name" maxlength="30" data-i18n-placeholder="login_name_ph">
+        <button type="submit" class="btn btn-primary" data-i18n="login_btn"></button>
+    </form>
+</div>
+
+<!-- ===== Приложение ===== -->
+<div id="app" class="app" hidden>
+    <header class="header">
+        <div class="header-row">
+            <div class="logo header-logo"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg></div>
+            <div class="header-user">
+                <div class="header-name" id="h-name"></div>
+                <span class="rank-badge" id="h-rank"></span>
+            </div>
+            <div class="lang-switch" role="group" aria-label="Language"></div>
+            <div class="coins-pill" id="h-coins-pill">
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#i-coin"/></svg>
+                <span id="h-coins">0</span>
+            </div>
+        </div>
+        <div class="xp-row">
+            <div class="xp-bar" id="h-xpbar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="xp-fill" id="h-xpfill"></div></div>
+            <div class="xp-text" id="h-xptext"></div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Карта -->
+        <section id="page-map" class="page active">
+            <div id="map" role="region" data-i18n-aria="map_label"></div>
+            <div class="legend" id="legend"></div>
+            <div class="content">
+                <button type="button" id="alert-box" class="alert-banner" hidden>
+                    <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+                    <span data-i18n="alert_full"></span>
+                </button>
+
+                <div id="station-panel" class="card station-card"></div>
+
+                <div class="card">
+                    <div class="point-head">
+                        <div class="logo"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg></div>
+                        <div>
+                            <h3 data-i18n="point_title"></h3>
+                            <div class="muted small" data-i18n="point_addr"></div>
+                        </div>
+                    </div>
+                    <a class="btn btn-dark" href="https://www.google.com/maps/dir/?api=1&destination=42.875,74.60" target="_blank" rel="noopener">
+                        <svg class="ic" aria-hidden="true"><use href="#i-route"/></svg>
+                        <span data-i18n="route"></span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Гараж -->
+        <section id="page-garage" class="page">
+            <div class="content">
+                <h2 class="page-title" data-i18n="garage_title"></h2>
+                <div class="card">
+                    <div class="row-between">
+                        <div class="car"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg><b>Toyota Camry 70</b></div>
+                        <span class="chip chip-green" data-i18n="active"></span>
+                    </div>
+                    <div class="filter-box">
+                        <div class="row-between">
+                            <span id="filter-status" class="filter-status"></span>
+                            <span id="filter-grams" class="filter-grams"></span>
+                        </div>
+                        <div class="progress" id="filter-progress" role="progressbar" aria-valuemin="0" aria-valuemax="450">
+                            <div class="progress-fill" id="filter-fill"></div>
+                        </div>
+                        <div id="filter-sub" class="muted small"></div>
+                    </div>
+                    <button type="button" id="filter-btn" class="btn btn-primary"></button>
+                    <p class="muted small demo-note">
+                        <svg class="ic ic-sm" aria-hidden="true"><use href="#i-clock"/></svg>
+                        <span data-i18n="demo_note"></span>
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Бонусы -->
+        <section id="page-bonuses" class="page">
+            <div class="content">
+                <h2 class="page-title" data-i18n="bonuses_title"></h2>
+                <div class="card" id="bonus-list"></div>
+                <h3 class="section-title" data-i18n="coupons_title"></h3>
+                <div class="card" id="coupon-list"></div>
+            </div>
+        </section>
+
+        <!-- Рейтинг -->
+        <section id="page-rating" class="page">
+            <div class="content">
+                <h2 class="page-title" data-i18n="rating_title"></h2>
+                <div class="card"><ol class="rating-list" id="rating-list"></ol></div>
+                <p class="muted small center" data-i18n="rating_note"></p>
+            </div>
+        </section>
+
+        <!-- Профиль -->
+        <section id="page-profile" class="page">
+            <div class="content">
+                <div class="card profile-head">
+                    <div class="avatar avatar-lg" id="p-avatar"></div>
+                    <h2 class="profile-name" id="p-name"></h2>
+                    <span class="rank-badge" id="p-rank"></span>
+                    <div class="stats" id="p-stats"></div>
+                </div>
+
+                <div class="card impact">
+                    <div class="impact-title"><svg class="ic" aria-hidden="true"><use href="#i-leaf"/></svg><b data-i18n="impact_title"></b></div>
+                    <div id="p-impact"></div>
+                </div>
+
+                <h3 class="section-title" data-i18n="history_title"></h3>
+                <div class="card" id="p-history"></div>
+
+                <div class="card" id="install-card" hidden>
+                    <h3 data-i18n="install_title"></h3>
+                    <p class="muted small" data-i18n="install_text"></p>
+                    <button type="button" id="install-btn" class="btn btn-primary" hidden>
+                        <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+                        <span data-i18n="install_btn"></span>
+                    </button>
+                    <p id="ios-hint" class="small ios-hint" data-i18n="ios_hint" hidden></p>
+                </div>
+
+                <div class="stack">
+                    <button type="button" id="logout-btn" class="btn btn-ghost">
+                        <svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg>
+                        <span data-i18n="logout"></span>
+                    </button>
+                    <button type="button" id="reset-btn" class="btn btn-danger-ghost">
+                        <svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>
+                        <span data-i18n="reset"></span>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <nav class="nav-bar">
+        <button type="button" class="nav-btn active" data-page="map" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span data-i18n="nav_map"></span></button>
+        <button type="button" class="nav-btn" data-page="garage"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg><span data-i18n="nav_garage"></span></button>
+        <button type="button" class="nav-btn" data-page="bonuses"><svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg><span data-i18n="nav_bonuses"></span></button>
+        <button type="button" class="nav-btn" data-page="rating"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg><span data-i18n="nav_rating"></span></button>
+        <button type="button" class="nav-btn" data-page="profile"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span data-i18n="nav_profile"></span></button>
+    </nav>
+</div>
+
+<!-- ===== QR при сдаче фильтра ===== -->
+<div id="qr-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="qr-title" hidden>
+    <div class="modal-card">
+        <h3 id="qr-title" data-i18n="qr_title"></h3>
+        <p class="muted small" data-i18n="qr_hint"></p>
+        <div class="qr-code" id="qr-code"></div>
+        <div class="qr-id"><span data-i18n="qr_filter"></span> <code id="qr-id"></code></div>
+        <div class="stack">
+            <button type="button" id="qr-confirm" class="btn btn-primary">
+                <svg class="ic" aria-hidden="true"><use href="#i-qr"/></svg>
+                <span data-i18n="qr_confirm"></span>
+            </button>
+            <button type="button" id="qr-cancel" class="btn btn-ghost" data-i18n="cancel"></button>
+        </div>
     </div>
 </div>
 
-<div class="app-container" id="main-app">
-    <div class="header">
-        <div class="user-info">
-            <div>
-                <div style="font-weight:bold" id="username-display">User</div>
-                <div class="badge" id="rank-name">Эко-Новичок</div>
-            </div>
-            <div style="text-align:right">
-                <div class="coins"><span id="user-coins">0</span> 🪙</div>
-                <div style="font-size:0.7rem"><span id="user-xp">0</span> XP</div>
-            </div>
-        </div>
-    </div>
-
-    <div id="section-map" class="page-section active">
-        <div id="map"></div>
-        <div class="dashboard">
-            <div id="alert-box" class="notification" style="display:none" onclick="switchPage('garage')">
-                ⚠️ <b>Фильтр заполнен!</b> Вы собрали 450г сажи. Нажмите, чтобы сдать.
-            </div>
-            
-            <div id="forecast-panel" class="card" style="display:none; border-left: 5px solid var(--primary);">
-                <h3 id="loc-name" style="margin:0 0 10px 0; font-size: 1rem;">Прогноз качества воздуха</h3>
-                <div class="forecast-grid" id="forecast-grid"></div>
-            </div>
-
-            <div class="card">
-                <h3>Пункт приема E-Sıya</h3>
-                <p>📍 Бишкек, Киевская 27 (Технопарк)</p>
-                <button onclick="window.open('https://maps.google.com/?q=42.875,74.60', '_blank')" style="background:var(--dark)">Маршрут</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="section-garage" class="page-section">
-        <div class="dashboard">
-            <h2>Мой Гараж 🚗</h2>
-            <div class="card">
-                <div style="display:flex; justify-content:space-between">
-                    <b>Toyota Camry 70</b>
-                    <span class="badge">Активен</span>
-                </div>
-                <hr style="opacity:0.2">
-                <div id="filter-status">Загрузка состояния...</div>
-                <button id="filter-btn" style="margin-top:15px" onclick="toggleFilter()">Установить фильтр</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="section-bonuses" class="page-section">
-        <div class="dashboard">
-            <h2>Магазин бонусов 💰</h2>
-            <div class="card">
-                <div class="bonus-item">
-                    <span>☕ Кофе (Sierra)</span>
-                    <button style="width:auto; padding:5px 10px;" onclick="buy(150)">150 🪙</button>
-                </div>
-                <div class="bonus-item">
-                    <span>⛽ Скидка на топливо</span>
-                    <button style="width:auto; padding:5px 10px;" onclick="buy(500)">500 🪙</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div id="section-profile" class="page-section">
-        <div class="dashboard">
-            <div class="card" style="text-align:center">
-                <div style="width:80px; height:80px; background:#ddd; border-radius:50%; margin: 0 auto 10px; display:flex; align-items:center; justify-content:center; font-size:2rem">👤</div>
-                <h3 id="profile-name">Admin</h3>
-                <hr style="opacity:0.2">
-                <div style="display:flex; justify-content:space-around">
-                    <div><b>12</b><br><small>Сдано</small></div>
-                    <div><b>5.2кг</b><br><small>Сажи</small></div>
-                </div>
-            </div>
-            <button onclick="location.reload()" style="background:#e74c3c">Выход</button>
-        </div>
-    </div>
-
-    <div class="nav-bar">
-        <div class="nav-item active" onclick="switchPage('map', this)"><span>🗺️</span><br>Карта</div>
-        <div class="nav-item" onclick="switchPage('garage', this)"><span>🚗</span><br>Гараж</div>
-        <div class="nav-item" onclick="switchPage('bonuses', this)"><span>💰</span><br>Бонусы</div>
-        <div class="nav-item" onclick="switchPage('profile', this)"><span>👤</span><br>Профиль</div>
-    </div>
-</div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-    const API_TOKEN = '3ff42a7b6db49397137d61d19d998023184159fd';
-    let map, xp = 120, coins = 350, filterActive = false;
-
-    function getAqiColor(aqi) {
-        if (aqi > 200) return "#7e0023";
-        if (aqi > 150) return "#ff0000";
-        if (aqi > 100) return "#ff7e00";
-        if (aqi > 50)  return "#ffff00";
-        return "#00e400";
-    }
-
-    function switchPage(pageId, el) {
-        document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
-        document.getElementById('section-' + pageId).classList.add('active');
-        if(el) {
-            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
-            el.classList.add('active');
-        }
-        if(pageId === 'map' && map) setTimeout(() => map.invalidateSize(), 100);
-    }
-
-    function login() {
-        document.getElementById('login-screen').style.display = 'none';
-        document.getElementById('main-app').style.display = 'block';
-        initMap();
-        updateBalance();
-        checkFilterStatus();
-    }
-
-    function initMap() {
-        if(map) return;
-        map = L.map('map').setView([42.875, 74.59], 13);
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png').addTo(map);
-        
-        fetchRealData();
-    }
-
-    async function fetchRealData() {
-        try {
-            const res = await fetch(`https://api.waqi.info/v2/map/bounds?latlng=42.75,74.45,43.00,74.75&token=${API_TOKEN}`);
-            const json = await res.json();
-            if (json.status === "ok") {
-                json.data.forEach(s => {
-                    const aqiVal = parseInt(s.aqi) || 0;
-                    const marker = L.circleMarker([s.lat, s.lon], { 
-                        radius: 12, fillColor: getAqiColor(aqiVal), color: '#fff', weight: 2, fillOpacity: 0.8 
-                    }).addTo(map);
-
-                    marker.bindPopup(`<b>${s.station.name}</b><br>AQI: ${s.aqi}`);
-
-                    // ВОССТАНОВЛЕН КЛИК:
-                    marker.on('click', () => {
-                        addXP(10);
-                        showForecast(s.station.name, aqiVal);
-                    });
-                });
-            }
-        } catch (e) { console.log(e); }
-    }
-
-    function showForecast(name, currentAqi) {
-        const panel = document.getElementById('forecast-panel');
-        const grid = document.getElementById('forecast-grid');
-        document.getElementById('loc-name').innerText = name;
-        panel.style.display = 'block';
-        grid.innerHTML = '';
-
-        for(let i = 1; i <= 5; i++) {
-            const futureAqi = Math.round(currentAqi * (0.8 + Math.random() * 0.4));
-            grid.innerHTML += `
-                <div class="forecast-item">
-                    <div style="font-size:0.6rem; color:#666">+${i*3}ч.</div>
-                    <div style="font-weight:bold; color:${getAqiColor(futureAqi)}">${futureAqi}</div>
-                </div>`;
-        }
-    }
-
-    function toggleFilter() {
-        if(!filterActive) {
-            localStorage.setItem('filter_installed', Date.now());
-            alert("Установка завершена!");
-        } else {
-            const installed = localStorage.getItem('filter_installed');
-            if((Date.now() - installed) / 1000 > 15) {
-                coins += 500; xp += 150;
-                localStorage.removeItem('filter_installed');
-                alert("Фильтр сдан! +500 монет");
-            } else { alert("Еще не заполнился!"); return; }
-        }
-        updateBalance();
-        checkFilterStatus();
-    }
-
-    function checkFilterStatus() {
-        const installed = localStorage.getItem('filter_installed');
-        const btn = document.getElementById('filter-btn');
-        const status = document.getElementById('filter-status');
-        const alertBox = document.getElementById('alert-box');
-
-        if(installed) {
-            filterActive = true;
-            const diff = (Date.now() - installed) / 1000;
-            if(diff > 15) {
-                status.innerHTML = "🚨 <b>ЗАПОЛНЕН (450г)</b>";
-                btn.innerText = "Сдать фильтр";
-                alertBox.style.display = 'block';
-            } else {
-                status.innerText = "♻️ Сбор сажи...";
-                btn.innerText = "В процессе...";
-                alertBox.style.display = 'none';
-            }
-        } else {
-            filterActive = false;
-            status.innerText = "❌ Не установлен";
-            btn.innerText = "Установить фильтр";
-            alertBox.style.display = 'none';
-        }
-    }
-
-    function updateBalance() {
-        document.getElementById('user-coins').innerText = coins;
-        document.getElementById('user-xp').innerText = xp;
-    }
-
-    function addXP(v) { xp += v; updateBalance(); }
-
-    function buy(cost) {
-        if(coins >= cost) { coins -= cost; updateBalance(); alert("Куплено!"); }
-        else alert("Мало монет!");
-    }
-
-    setInterval(checkFilterStatus, 3000);
-</script>
+<script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
